@@ -5,7 +5,7 @@
 # Nothing is downloaded or installed automatically. The About page shows the release number.
 # Runs after 20_licencja.py (it extends the code added there). Single-line patterns only.
 
-VC_BUILD = 11
+VC_BUILD = 12
 VERSION_PAGE = WEBSITE + "/vision-connect-wersja/"
 
 _p = os.path.join(ROOT, "flutter/lib/common/widgets/dialog.dart")
@@ -40,8 +40,8 @@ with io.open(_p, "w", encoding="utf-8", newline="") as _f:
 print("patched flutter/lib/common/widgets/dialog.dart (appended)")
 
 edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
-    (" show vcLicenseDialog, vcLicenseInfo;",
-     " show vcLicenseDialog, vcLicenseInfo, vcCheckUpdate, vcNewVersion, vcBuild;"),
+    (" show vcLicenseDialog, vcLicenseEnter, vcLicenseInfo;",
+     " show vcLicenseDialog, vcLicenseEnter, vcLicenseInfo, vcCheckUpdate, vcNewVersion, vcBuild;"),
     ("    final rest = buildHelpCardsRustDesk(updateUrl);",
      "    vcCheckUpdate(() {\n"
      "      if (mounted) setState(() {});\n"
