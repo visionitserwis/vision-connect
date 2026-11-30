@@ -6,6 +6,8 @@
 #   permanent password / installed service is in use and the licence is not simply valid);
 # - About page: a "Licencja: ..." line that opens the same dialog;
 # - install page: the privacy link points to Vision IT Serwis instead of rustdesk.com.
+# Release 12 (30.11.2026): "Wpisz klucz" takes the key from the clipboard first (vcLicenseEnter); the key field
+# has a fixed height (the OK button no longer moves down after pasting a long key).
 # No new FFI functions (the bridge is generated before branding): the existing main_get_common
 # is used with the keys "vc-license" and "vc-license-set:<key>".
 # Patterns are single-line on purpose (the Windows checkout has CRLF line ends).
@@ -50,9 +52,39 @@ Map<String, dynamic> vcLicenseInfo() {
   return <String, dynamic>{};
 }
 
-void vcLicenseDialog({Function()? callback}) {
-  final controller = TextEditingController();
-  var msg = '';
+// Release 12 (30.11.2026): "Wpisz klucz" first takes the key from the clipboard (copy the key, click the
+// button - done, no dialog needed; on the office Dell the dialog did not show through a remote session).
+// Only when the clipboard holds no VC1- key, or the key is rejected, the dialog opens.
+Future<void> vcLicenseEnter({Function()? callback}) async {
+  var clip = '';
+  try {
+    final d = await Clipboard.getData(Clipboard.kTextPlain);
+    clip = (d?.text ?? '').replaceAll(RegExp(r'\s+'), '');
+  } catch (_) {}
+  if (clip.startsWith('VC1-')) {
+    var res = <String, dynamic>{};
+    try {
+      final v = jsonDecode(bind.mainGetCommonSync(key: 'vc-license-set:$clip'));
+      if (v is Map<String, dynamic>) res = v;
+    } catch (_) {}
+    if (res['ok'] == true) {
+      callback?.call();
+      showToast((res['opis'] ?? 'Klucz abonamentu zapisany (ze schowka).').toString());
+      return;
+    }
+    vcLicenseDialog(
+        callback: callback,
+        initial: clip,
+        initialMsg: (res['blad'] ?? 'Klucz ze schowka odrzucony.').toString());
+    return;
+  }
+  vcLicenseDialog(callback: callback);
+}
+
+void vcLicenseDialog(
+    {Function()? callback, String initial = '', String initialMsg = ''}) {
+  final controller = TextEditingController(text: initial);
+  var msg = initialMsg;
   gFFI.dialogManager.show((setState, close, context) {
     final opis = (vcLicenseInfo()['opis'] ?? '').toString();
     return CustomAlertDialog(
@@ -62,14 +94,14 @@ void vcLicenseDialog({Function()? callback}) {
         children: [
           Text(opis),
           const SizedBox(height: 12.0),
-          Text('Wklej klucz abonamentu (zaczyna się od VC1-):'),
+          Text('Wklej klucz abonamentu (zaczyna się od VC1-).\nWskazówka: skopiuj klucz i kliknij "Wpisz klucz" - program weźmie go ze schowka sam.'),
           const SizedBox(height: 8.0),
           Row(
             children: [
               Expanded(
                 child: TextField(
-                  minLines: 3,
-                  maxLines: 6,
+                  minLines: 4,
+                  maxLines: 4,
                   decoration: InputDecoration(
                     errorText: msg.isEmpty ? null : msg,
                     errorMaxLines: 5,
@@ -121,7 +153,7 @@ print("patched flutter/lib/common/widgets/dialog.dart (appended)")
 edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
     ("import '../widgets/button.dart';",
      "import '../widgets/button.dart';\n"
-     "import '../../common/widgets/dialog.dart' show vcLicenseDialog, vcLicenseInfo;"),
+     "import '../../common/widgets/dialog.dart' show vcLicenseDialog, vcLicenseEnter, vcLicenseInfo;"),
     ("  Widget buildHelpCards(String updateUrl) {",
      "  Widget buildHelpCards(String updateUrl) {\n"
      "    final rest = buildHelpCardsRustDesk(updateUrl);\n"
@@ -129,7 +161,7 @@ edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
      "    if (info['pokaz'] != true) return rest;\n"
      "    final card = buildInstallCard(\n"
      "        'Abonament', (info['opis'] ?? '').toString(), 'Wpisz klucz', () {\n"
-     "      vcLicenseDialog(callback: () => setState(() {}));\n"
+     "      vcLicenseEnter(callback: () => setState(() {}));\n"
      "    });\n"
      "    return Column(mainAxisSize: MainAxisSize.min, children: [card, rest]);\n"
      "  }\n"
@@ -140,7 +172,7 @@ edit("flutter/lib/desktop/pages/desktop_home_page.dart", [
 edit("flutter/lib/desktop/pages/desktop_setting_page.dart", [
     (r"( *)(SelectionArea\(\s*child: Text\('\$\{translate\('Version'\)\}: \$version'\))",
      lambda m: m.group(1) + "InkWell(\n"
-     + m.group(1) + "    onTap: () => vcLicenseDialog(callback: () => setState(() {})),\n"
+     + m.group(1) + "    onTap: () => vcLicenseEnter(callback: () => setState(() {})),\n"
      + m.group(1) + "    child: Text('Abonament: ${(vcLicenseInfo()['krotko'] ?? '').toString()}',\n"
      + m.group(1) + "            style: const TextStyle(decoration: TextDecoration.underline))\n"
      + m.group(1) + "        .marginSymmetric(vertical: 4.0)),\n"
