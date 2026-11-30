@@ -31,6 +31,10 @@ All changes live in the `vision/` folder and are applied to the RustDesk source 
 - `patches/70_szybka_pomoc.py` – "quick help": when the program file name contains `pomoc` (e.g. `VisionConnect-pomoc.exe`)
   the program starts in the upstream incoming-only mode – a small window with the ID and the one-time password,
   no outgoing connections, no installation (24.11.2026, release 11);
+  release 12 (30.11.2026): only a file name ENDING with `-pomoc` (also `-pomoc (1).exe`), the one-time password is always
+  offered in quick help (the permanent password never), and closing the quick-help window ends the program completely;
+- release 12 (30.11.2026), `patches/20_licencja.py`: the "Wpisz klucz" button first takes a subscription key from the
+  clipboard; the key field has a fixed height;
 - `make_workflow.py` – generates `.github/workflows/vision-connect.yml` (Windows x64 build only)
   from the upstream `flutter-build.yml`.
 
@@ -52,6 +56,7 @@ build instructions for Windows (https://rustdesk.com/docs/en/dev/build/windows/)
 | 9 | 2026-11-19 | `4dd0be5` | `9b2c5c46c98a83189597f05066cae7ed8b85680b1cdf2dc06145562ca109f449` |
 | 10 | 2026-11-19 | `a22ee97` | `f962fdd0950df68ba8b1de1e364674da6383d1cc85c0374a1388de67395be06f` |
 | 11 | 2026-11-24 | `6d09f2d` | `9f120141cb1d24fcfd6513c426cf8ae4a7baa1c989942d798624bca5c1dcede8` |
+| 12 | 2026-11-30 | `8f1baa7` | `47e159c5b9715840e7ada702347a8466d3f6c5b9ae90c3a6d03e5897ea8f85f8` |
 
 The release number is shown in the program: Settings → About ("Wydanie N").
 
