@@ -98,13 +98,21 @@ jobs:
       - name: Apply Vision Connect macOS icons
         shell: bash
         run: |
-          # Every PNG in the app icon set gets the Vision Connect icon at its own size.
-          for f in flutter/macos/Runner/Assets.xcassets/AppIcon.appiconset/*.png; do
-            w="$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')"
-            sips -z "$w" "$w" vision/assets/icon-1024.png --out "$f" >/dev/null
-          done
-          ls flutter/macos/Runner/Assets.xcassets/AppIcon.appiconset/
-
+          set -e
+          S=vision/assets/icon-1024.png
+          mkdir -p AppIcon.iconset
+          sips -z 16 16 "$S" --out AppIcon.iconset/icon_16x16.png >/dev/null
+          sips -z 32 32 "$S" --out AppIcon.iconset/icon_16x16@2x.png >/dev/null
+          sips -z 32 32 "$S" --out AppIcon.iconset/icon_32x32.png >/dev/null
+          sips -z 64 64 "$S" --out AppIcon.iconset/icon_32x32@2x.png >/dev/null
+          sips -z 128 128 "$S" --out AppIcon.iconset/icon_128x128.png >/dev/null
+          sips -z 256 256 "$S" --out AppIcon.iconset/icon_128x128@2x.png >/dev/null
+          sips -z 256 256 "$S" --out AppIcon.iconset/icon_256x256.png >/dev/null
+          sips -z 512 512 "$S" --out AppIcon.iconset/icon_256x256@2x.png >/dev/null
+          sips -z 512 512 "$S" --out AppIcon.iconset/icon_512x512.png >/dev/null
+          sips -z 1024 1024 "$S" --out AppIcon.iconset/icon_512x512@2x.png >/dev/null
+          iconutil -c icns AppIcon.iconset -o flutter/macos/Runner/AppIcon.icns
+          test -f flutter/macos/Runner/AppIcon.icns
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
         with:
