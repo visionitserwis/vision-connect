@@ -24,7 +24,7 @@ jobs:
   build-vision-connect-macos:
     name: Vision Connect aarch64-apple-darwin
     needs: [generate-bridge]
-    runs-on: macos-26
+    runs-on: macos-15
     steps:
       - name: Checkout source code
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
