@@ -74,9 +74,11 @@ jobs:
           export PATH="$(brew --prefix gnu-sed)/libexec/gnubin:$PATH"
           bash .github/patches/apply_flutter_3.44_source_patches.sh
 
-      - name: Get Flutter packages (lockfile enforced)
+      - name: Get Flutter packages
+        # Flutter 3.44 patch script bumps deps in pubspec.yaml on the fly, so the committed lockfile
+        # (for 3.24) cannot be enforced here. Same as bridge.yml: plain pub get regenerates the lock.
         working-directory: flutter
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
