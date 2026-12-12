@@ -34,7 +34,7 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          brew install create-dmg # (brew llvm not needed: libclang comes with Xcode; it has no Intel bottle on the new runner and builds for hours)
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
           else
