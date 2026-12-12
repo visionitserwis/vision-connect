@@ -62,6 +62,33 @@ BRAND = '''      - name: Apply Vision Connect branding
         run: python3 vision/brand.py
 
 '''
+UNZIP = '''      - name: Provide unzip for the Flutter installer
+        # The windows-2022 image of December 2026 no longer has `unzip` in Git Bash, and
+        # subosito/flutter-action needs it (setup.sh: unzip -q -o <archive> -d <dir>).
+        # Small stand-in on top of 7-Zip, which the image still has.
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/shim"
+            cat > "$RUNNER_TEMP/shim/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          dest=.; archive=
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -q|-o) ;;
+              -d) dest="$2"; shift ;;
+              *) archive="$1" ;;
+            esac
+            shift
+          done
+          mkdir -p "$dest"
+          "/c/Program Files/7-Zip/7z.exe" x -y "-o$dest" "$archive" > /dev/null
+          SHIM
+            chmod +x "$RUNNER_TEMP/shim/unzip"
+            cygpath -w "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+          fi
+
+'''
 out = []
 for want in KEEP:
     hit = [st for st in steps if name(st).startswith(want.replace("- uses: ", "- uses: ")) or st.lstrip().startswith(want)]
@@ -78,6 +105,8 @@ for want in KEEP:
         st = st.replace("./SignOutput/rustdesk-${{ env.VERSION }}-x86_64.exe", "./SignOutput/VisionConnect-${{ env.VERSION }}-x86_64.exe")
         if "VisionConnect-" not in st:
             sys.exit("make_workflow.py: output name not patched")
+    if want == "Install flutter":
+        out.append(UNZIP)
     out.append(st if st.endswith("\n\n") else st.rstrip("\n") + "\n\n")
     if want == "Restore bridge files":
         out.append(BRAND)

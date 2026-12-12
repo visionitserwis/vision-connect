@@ -110,6 +110,32 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Provide unzip for the Flutter installer
+        # The windows-2022 image of December 2026 no longer has `unzip` in Git Bash, and
+        # subosito/flutter-action needs it (setup.sh: unzip -q -o <archive> -d <dir>).
+        # Small stand-in on top of 7-Zip, which the image still has.
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/shim"
+            cat > "$RUNNER_TEMP/shim/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          dest=.; archive=
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -q|-o) ;;
+              -d) dest="$2"; shift ;;
+              *) archive="$1" ;;
+            esac
+            shift
+          done
+          mkdir -p "$dest"
+          "/c/Program Files/7-Zip/7z.exe" x -y "-o$dest" "$archive" > /dev/null
+          SHIM
+            chmod +x "$RUNNER_TEMP/shim/unzip"
+            cygpath -w "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+          fi
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
